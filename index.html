@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <title>Day bucket</title>
 <meta name="description" content="Log where your 24 hours went and compare them with your ideal day.">
-<meta name="theme-color" content="#101013">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#101013;--up:#1a1a1f;--line:#35353e;--ink:#f5f5f7;--dim:#a9a9b4;--dark:#141417;--deep:#27272e}
+:root{color-scheme:dark;--bg:#000;--up:#161618;--card:#2a2a2d;--line:#34343a;--soft:#26262a;--ink:#fff;--dim:#9c9ca5;--dark:#111113;--deep:#2a2a2d;--blue:#3b82f6;--teal:#4fd1b0;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-main,header{max-width:1080px;margin:auto;padding-inline:16px}
-h1,h2,p{margin:0}h1{font-size:20px}h2{font-size:22px;line-height:1.2;margin-bottom:12px}
-button,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:8px 14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+main,header .in{max-width:1080px;margin:auto;padding-inline:16px}
+h1,h2,p{margin:0}h1{font-size:20px}h2{font-size:20px;line-height:1.2;margin-bottom:12px;display:flex;align-items:center;gap:10px}h2::before{content:'';flex:none;width:6px;height:18px;border-radius:3px;background:var(--blue)}
+button,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--up);padding:8px 14px}
 button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-button.go,[aria-pressed=true],[aria-current=page]{background:var(--ink);color:var(--dark);border-color:var(--ink);font-weight:500}
+button.go{background:var(--teal);border-color:var(--teal);color:#04140f;font-weight:600}[aria-pressed=true]{background:var(--ink);color:var(--dark);border-color:var(--ink);font-weight:600}
+nav button{border-color:transparent;background:none;color:var(--dim)}nav [aria-current=page]{background:var(--card);color:var(--ink);font-weight:500}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dim{color:var(--dim)}[hidden]{display:none!important}
 section{padding-block:20px}
@@ -28,13 +28,14 @@ section{padding-block:20px}
 </head>
 <body>
 <style>
-header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:14px}
+header{position:sticky;top:0;z-index:5;background:#000000e6;border-bottom:1px solid var(--soft);backdrop-filter:blur(10px)}header .in{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between;padding-block:10px}
+nav.row{gap:2px}@media(max-width:480px){nav button{padding:8px 11px}nav.row{margin-left:-11px}}
 #status{background:#ffd9b8;color:var(--dark);padding:10px 14px;border-radius:10px;margin-top:4px}
 </style>
-<header><h1>Day bucket</h1>
-<nav class="row"><button id="t-day" data-tab="day">Day</button><button id="t-ideal" data-tab="ideal">Ideal</button><button id="t-history" data-tab="history">History</button><button id="signout">Sign out</button></nav></header>
+<header><div class="in"><h1>Day bucket</h1>
+<nav class="row"><button id="t-day" data-tab="day">Day</button><button id="t-ideal" data-tab="ideal">Ideal</button><button id="t-history" data-tab="history">History</button><button id="signout">Sign out</button></nav></div></header>
 <style>
-#login{max-width:380px;margin:8vh auto;background:var(--up);border-radius:16px;padding:24px;display:grid;gap:14px}
+#login{max-width:380px;margin:8vh auto;background:var(--up);border-radius:14px;padding:24px;display:grid;gap:14px}
 #login label{display:grid;gap:6px}#loginerr{color:#ffd9b8}#loginerr:empty{display:none}
 </style>
 <main>
@@ -43,7 +44,6 @@ header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-conte
 <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
 <p id="loginerr" role="alert"></p><button class="go" id="signin">Sign in</button></form>
 <div id="app">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="shade"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".2" stop-color="#fff" stop-opacity=".2"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient><linearGradient id="metal"><stop offset="0" stop-color="#777784"/><stop offset=".25" stop-color="#f0f0f5"/><stop offset=".6" stop-color="#b3b3bf"/><stop offset="1" stop-color="#696975"/></linearGradient></defs></svg>
 <p id="status" role="status">Opening your saved days…</p>
 
 <style>
@@ -52,9 +52,10 @@ header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-conte
 .big{font-size:clamp(34px,6vw,50px);line-height:1.05;font-weight:700}
 .pails{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 .pail{text-align:center}
-.pail svg{display:block;width:100%;overflow:visible}.pail text{font:500 13px Rubik,system-ui,sans-serif;text-anchor:middle}
+.pail svg{display:block;width:100%;overflow:visible}.pail text{font:600 13px var(--font);text-anchor:middle}
 .pail p{margin-top:8px;font-weight:500}
-.form{background:var(--up);border-radius:16px;padding:18px}
+
+.form button:not(.go):not([aria-pressed=true]),.form input{background:#1e1e20}.form{background:var(--up);border-radius:14px;padding:18px}
 .form>*+*{margin-top:14px}
 .chips button{display:flex;gap:8px;align-items:center;padding:6px 12px}
 .dot{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid var(--dark)}
@@ -81,7 +82,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-conte
  </form>
 </section>
 <style>
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.two>div{background:var(--up);border-radius:14px;padding:18px}.two>div button{background:#1e1e20}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 ul{list-style:none;margin:0;padding:0}
 #log li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
 #log .n{flex:1}#log small{display:block;color:var(--dim);font-size:14px}
@@ -185,27 +186,25 @@ function pail(el,o,label,empty){
     el.now=v;paint(el,v);if(k<1)el.raf=requestAnimationFrame(step)};
   step(t0);
 }
-// The bucket is a tapered cylinder: every edge is half an ellipse, so blocks wrap around it.
+// A clear, slightly tapered container with a flat lid; the blocks stack inside it.
 function paint(el,o){
   const W=el.clientWidth;if(!W)return;
-  const B=Math.min(340,Math.max(290,W*1.45)),cx=W/2,rt=cx-9,rb=rt*.76,ry=Math.max(9,rt*.13),y0=Math.min(74,rt*.62)+6,y1=y0+B;
-  const rad=y=>rt+(rb-rt)*(y-y0)/B,lip=y=>ry*rad(y)/rt;
-  const side=(a,b)=>`M${cx-rad(a)} ${a}A${rad(a)} ${lip(a)} 0 0 0 ${cx+rad(a)} ${a}L${cx+rad(b)} ${b}A${rad(b)} ${lip(b)} 0 0 1 ${cx-rad(b)} ${b}Z`;
-  const disc=(y,x)=>`<ellipse cx="${cx}" cy="${y}" rx="${rad(y)}" ry="${lip(y)}" ${x}/>`;
-  let y=y1,bands='',words='',last='';
-  for(const i of order(o)){const a=act(i),m=o[i],t=y-m/DAY*B,mid=(y+t)/2,c=col(a),time=fmt(m);
-    bands+=`<path d="${side(t,y)}" fill="${c}" stroke="#141417" stroke-width="1.2"><title>${esc(a.name)} ${time}</title></path>`;
-    if(y-t>=14){const room=Math.floor((rad(mid)*2-14)/7.2)-time.length-1,n=a.name.length>room?a.name.slice(0,Math.max(1,room-1))+'…':a.name;words+=`<text x="${cx}" y="${mid+lip(mid)+4.5}" fill="#141417">${esc(n)} ${time}</text>`}
-    y=t;last=c}
-  const left=DAY-sum(o),gap=y-lip(y)-y0-ry,note=gap>=24?(last?fmt(left)+' left':el.empty):'';
-  const svg=el.firstChild;svg.setAttribute('height',y1+ry+6);svg.setAttribute('viewBox',`0 0 ${W} ${y1+ry+6}`);
-  svg.innerHTML=`<path d="M${cx-rt} ${y0+4}A${rt} ${y0} 0 0 1 ${cx+rt} ${y0+4}" fill="none" stroke="url(#metal)" stroke-width="4"/>`
-    +`<path d="${side(y0,y1)}" fill="#27272e"/>`+disc(y0,'fill="#1b1b20"')+bands
-    +(last?disc(y,`fill="${last}"`)+disc(y,'fill="#fff" fill-opacity=".28"'):'')
-    +`<path d="${side(y0,y1)}" fill="url(#shade)" pointer-events="none"/>`
-    +disc(y0,'fill="none" stroke="url(#metal)" stroke-width="6"')
-    +[cx-rt,cx+rt].map(x=>`<circle cx="${x}" cy="${y0+5}" r="6.5" fill="#d5d5dd" stroke="#141417" stroke-width="2"/>`).join('')
-    +words+(note?`<text x="${cx}" y="${y0+ry+gap/2+5}" fill="#c9c9d2">${esc(note)}</text>`:'');
+  const H=Math.min(340,Math.max(290,W*1.45)),cx=W/2,top=18,bot=top+H,g=6,half=W/2-8,low=half*.84;
+  const wide=y=>half+(low-half)*(y-top)/H;
+  const shell=(d,c)=>{const a=wide(top)-d,b=wide(bot)-d,y=bot-d,k=(half-low)/H*c;return`M${cx-a} ${top}L${cx-b-k} ${y-c}Q${cx-b} ${y} ${cx-b+c} ${y}L${cx+b-c} ${y}Q${cx+b} ${y} ${cx+b+k} ${y-c}L${cx+a} ${top}Z`};
+  const room=H-g*2,floor=bot-g,id=el.id+'-in';
+  let y=floor,bands='',words='';
+  for(const i of order(o)){const a=act(i),t=y-o[i]/DAY*room,mid=(y+t)/2,time=fmt(o[i]),h=Math.max(1,y-t-2);
+    bands+=`<rect x="0" y="${t}" width="${W}" height="${h}" fill="${col(a)}"><title>${esc(a.name)} ${time}</title></rect>`;
+    if(y-t>=15){const n=Math.floor((wide(mid)*2-26)/7.4)-time.length-1,name=a.name.length>n?a.name.slice(0,Math.max(1,n-1))+'…':a.name;words+=`<text x="${cx}" y="${mid+3.5}" fill="#111113">${esc(name)} ${time}</text>`}
+    y=t}
+  const left=DAY-sum(o),gap=y-top-g,full=left<1,svg=el.firstChild;
+  svg.setAttribute('height',bot+4);svg.setAttribute('viewBox',`0 0 ${W} ${bot+4}`);
+  svg.innerHTML=`<defs><clipPath id="${id}"><path d="${shell(g,16)}"/></clipPath></defs>`
+    +`<path d="${shell(0,22)}" fill="#161618" stroke="#4a4a50" stroke-width="1.5"/>`
+    +`<g clip-path="url(#${id})">${bands}<path d="M${cx-half+g} ${top}h${half*.13}L${cx-low+g+half*.13} ${bot}H${cx-low}Z" fill="#fff" fill-opacity=".13" pointer-events="none"/></g>`
+    +`<rect x="1" y="2" width="${W-2}" height="16" rx="8" fill="${full?'#4fd1b0':'#62626b'}"/>`
+    +words+(gap>=24?`<text x="${cx}" y="${top+g+gap/2+4}" fill="#c9c9cf">${esc(left<DAY?fmt(left)+' left':el.empty)}</text>`:'');
 }
 const roPail=new ResizeObserver(l=>{for(const{target:e}of l)if(e.now)paint(e,e.now)});
 for(const i of['p-real','p-ideal','p-edit'])roPail.observe($(i));
