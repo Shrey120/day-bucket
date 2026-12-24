@@ -13,7 +13,7 @@
 :root{color-scheme:dark;--bg:#000;--up:#161618;--card:#2a2a2d;--line:#34343a;--soft:#26262a;--ink:#fff;--dim:#9c9ca5;--dark:#111113;--deep:#2a2a2d;--blue:#3b82f6;--teal:#4fd1b0;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
-main,header .in{max-width:1080px;margin:auto;padding-inline:16px}
+main,header .in{max-width:1240px;margin:auto;padding-inline:16px}
 h1,h2,p{margin:0}h1{font-size:20px}h2{font-size:20px;line-height:1.2;margin-bottom:12px;display:flex;align-items:center;gap:10px}h2::before{content:'';flex:none;width:6px;height:18px;border-radius:3px;background:var(--blue)}
 button,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--up);padding:8px 14px}
 button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
@@ -50,10 +50,11 @@ nav.row{gap:2px}@media(max-width:480px){nav button{padding:8px 11px}nav.row{marg
 .top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
 .date{justify-content:space-between;margin-bottom:10px}.date b{font-size:18px;text-align:center}
 .big{font-size:clamp(34px,6vw,50px);line-height:1.05;font-weight:700}
-.pails{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px 14px;margin-top:14px}
+.pails{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(8px,2vw,28px);align-items:start;margin-top:18px}
+#v-day .top{grid-template-columns:minmax(0,1fr)}.lead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}#form{scroll-margin-top:84px}
 .pail{text-align:center}
-.pail svg{display:block;width:100%;overflow:visible}.pail text{font:600 13px var(--font);text-anchor:middle}.pail .out{text-anchor:start;fill:var(--ink)}
-.pail p{margin-top:8px;font-weight:500}
+.pail svg{display:block;width:100%;overflow:visible}.pail text{font:600 14px var(--font);text-anchor:middle}
+.pail p{margin-bottom:10px;font-weight:600;font-size:18px}
 
 .form button:not(.go):not([aria-pressed=true]),.form input{background:#1e1e20}.form{background:var(--up);border-radius:14px;padding:18px}
 .form>*+*{margin-top:14px}
@@ -61,13 +62,13 @@ nav.row{gap:2px}@media(max-width:480px){nav button{padding:8px 11px}nav.row{marg
 .dot{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid var(--dark)}
 .form input{width:84px}.form input[type=time]{width:134px}
 #err{color:#ffd9b8}
-@media(max-width:1000px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}#v-ideal .edit{order:-1}}
 </style>
 <div id="v-day">
 <section class="top">
  <div>
   <div class="row date"><button id="prev" aria-label="Previous day">‹</button><b id="dname"></b><button id="next" aria-label="Next day">›</button></div>
-  <p class="big" id="left"></p><p class="dim" id="leftnote"></p>
+  <div class="lead"><div><p class="big" id="left"></p><p class="dim" id="leftnote"></p></div><button class="go" id="jump">Log time</button></div>
   <div class="pails"><div class="pail" id="p-real"></div><div class="pail" id="p-ideal"></div></div>
  </div>
  <form class="form" id="form" autocomplete="off">
@@ -110,8 +111,8 @@ ul{list-style:none;margin:0;padding:0}
 @media(max-width:480px){#rows .s b{width:54px;font-size:14px}#rows .s{gap:2px}#rows .s button{width:38px}#rows .s .x{padding:0 3px}#rows li{gap:6px}}
 </style>
 <div id="v-ideal"><section class="top">
- <div><p class="big" id="ileft"></p><p class="dim">The day you want to be living. Change it whenever that changes.</p><div class="pails" style="grid-template-columns:minmax(0,460px)"><div class="pail" id="p-edit"></div></div></div>
- <div><h2>Hours for each activity</h2><ul id="rows"></ul>
+ <div><p class="big" id="ileft"></p><p class="dim">The day you want to be living. Change it whenever that changes.</p><div class="pails" style="grid-template-columns:minmax(0,1fr)"><div class="pail" id="p-edit"></div></div></div>
+ <div class="edit"><h2>Hours for each activity</h2><ul id="rows"></ul>
  <form class="row" id="newact"><input id="actname" maxlength="24" aria-label="New activity name" placeholder="New activity"><button class="go">Add</button></form></div>
 </section></div>
 
@@ -176,9 +177,9 @@ function setActs(n){const old=acts;acts=n;save('meta/acts',{list:n},()=>acts=old
 
 const still=matchMedia('(prefers-reduced-motion:reduce)');
 function pail(el,o,label,empty){
-  if(!el.firstChild)el.innerHTML='<svg role="img"></svg><p></p>';
-  el.lastChild.textContent=label;
-  el.firstChild.setAttribute('aria-label',label+': '+(order(o).map(i=>act(i).name+' '+fmt(o[i])).join(', ')||'empty'));
+  if(!el.firstChild)el.innerHTML='<p></p><svg role="img"></svg>';
+  el.firstChild.textContent=label;
+  el.lastChild.setAttribute('aria-label',label+': '+(order(o).map(i=>act(i).name+' '+fmt(o[i])).join(', ')||'empty'));
   const from=el.now||{},ids=[...new Set([...Object.keys(from),...Object.keys(o)])],t0=performance.now();
   el.empty=empty;cancelAnimationFrame(el.raf);
   const step=t=>{const k=still.matches||document.hidden||!el.now?1:Math.min(1,Math.max(0,t-t0)/380),e=1-(1-k)**3,v={};
@@ -187,8 +188,8 @@ function pail(el,o,label,empty){
   step(t0);
 }
 const pen=document.createElement('canvas').getContext('2d');
-pen.font='600 13px '+getComputedStyle(document.body).fontFamily;
-const wid=t=>pen.measureText(t).width,LINE=15;
+pen.font='600 14px '+getComputedStyle(document.body).fontFamily;
+const wid=t=>pen.measureText(t).width,LINE=17,SCALE=1.2; // SCALE: pixels per minute, so 30 minutes is 36px tall
 // Breaks "name time" into lines no wider than room; a single word that is too long is cut short.
 function wrap(name,time,room){
   const out=[];
@@ -199,50 +200,29 @@ function wrap(name,time,room){
   }
   return out;
 }
-const lines=(ls,x,mid,attr)=>ls.map((l,i)=>`<text x="${x}" y="${mid+4.5+(i-(ls.length-1)/2)*LINE}" ${attr}>${esc(l)}</text>`).join('');
-// Moves labels apart just enough that none overlap, keeping each close to its block.
-function spread(ls,lo,hi){
-  const gs=[];
-  for(const l of ls){
-    let g={ls:[l],h:l.h,want:l.mid-l.h/2};
-    for(;;){
-      g.y=Math.max(lo,Math.min(hi-g.h,g.want));
-      const q=gs[gs.length-1];
-      if(!q||q.y+q.h<=g.y)break;
-      gs.pop();
-      const n=q.ls.length,m=g.ls.length;
-      g={ls:[...q.ls,...g.ls],h:q.h+g.h,want:(q.want*n+(g.want-q.h)*m)/(n+m)};
-    }
-    gs.push(g);
-  }
-  for(const g of gs){let y=g.y;for(const l of g.ls){l.at=y+l.h/2;y+=l.h}}
-}
+const lines=(ls,x,mid,attr)=>ls.map((l,i)=>`<text x="${x}" y="${mid+5+(i-(ls.length-1)/2)*LINE}" ${attr}>${esc(l)}</text>`).join('');
 // A clear, slightly tapered container with a flat lid; the blocks stack inside it.
-// A block too thin for its name gets a line out of the glass to a label on the right.
+// Heights follow time. A block grows past its share only if its name would not fit, and the glass grows with it.
 function paint(el,o){
   const W=el.clientWidth;if(!W)return;
-  const G=Math.min(270,W*.56),H=350,cx=G/2,top=18,bot=top+H,g=6,half=G/2-8,low=half*.84;
+  const cx=W/2,g=W<260?5:8,top=20,half=W/2-6,low=half*.9;
+  const bs=order(o).map(i=>{const a=act(i),time=fmt(o[i]),ls=wrap(a.name,time,(low-g)*2-(W<260?10:32)),h=o[i]*SCALE;return{a,time,ls,h,H:Math.max(h,Math.min(1,o[i]/5)*(ls.length*LINE+5))}});
+  const H=DAY*SCALE+g*2+bs.reduce((n,b)=>n+b.H-b.h,0),bot=top+H;
   const wide=y=>half+(low-half)*(y-top)/H;
   const shell=(d,c)=>{const a=wide(top)-d,b=wide(bot)-d,y=bot-d,k=(half-low)/H*c;return`M${cx-a} ${top}L${cx-b-k} ${y-c}Q${cx-b} ${y} ${cx-b+c} ${y}L${cx+b-c} ${y}Q${cx+b} ${y} ${cx+b+k} ${y-c}L${cx+a} ${top}Z`};
-  const room=H-g*2,id=el.id+'-in',tx=G+20;
-  let y=bot-g,bands='',words='';const outs=[];
-  for(const i of order(o)){const a=act(i),t=y-o[i]/DAY*room,mid=(y+t)/2-1,time=fmt(o[i]),h=Math.max(1,y-t-2);
-    bands+=`<rect x="0" y="${t}" width="${G}" height="${h}" fill="${col(a)}"><title>${esc(a.name)} ${time}</title></rect>`;
-    const ins=wrap(a.name,time,wide(mid)*2-26);
-    if(ins.length*LINE<=h+1&&!ins.some(l=>l.includes('…')))words+=lines(ins,cx,mid,'fill="#111113"');
-    else{const ls=wrap(a.name,time,W-tx);outs.unshift({ls,mid,h:ls.length*LINE+3,c:col(a)})}
+  const id=el.id+'-in';
+  let y=bot-g,bands='',words='';
+  for(const b of bs){const t=y-b.H;
+    bands+=`<rect x="0" y="${t}" width="${W}" height="${Math.max(1,b.H-2)}" fill="${col(b.a)}"><title>${esc(b.a.name)} ${b.time}</title></rect>`;
+    if(b.H>=LINE)words+=lines(b.ls,cx,(t+y)/2-1,'fill="#111113"');
     y=t}
-  spread(outs,0,bot+4);
-  for(const l of outs){const x=cx+wide(l.mid)-g-7;
-    words+=`<path d="M${x} ${l.mid}H${G+2}L${G+11} ${l.at}H${tx-4}" fill="none" stroke="#000" stroke-width="4"/><path d="M${x} ${l.mid}H${G+2}L${G+11} ${l.at}H${tx-4}" fill="none" stroke="${l.c}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="${x}" cy="${l.mid}" r="3" fill="${l.c}" stroke="#000" stroke-width="1.5"/>`+lines(l.ls,tx,l.at,'class="out"')}
-  const left=DAY-sum(o),gap=y-top-g,full=left<1,svg=el.firstChild;
-  el.lastChild.style.width=G+'px';
+  const left=DAY-sum(o),gap=y-top-g,full=left<1,svg=el.lastChild;
   svg.setAttribute('height',bot+4);svg.setAttribute('viewBox',`0 0 ${W} ${bot+4}`);
-  svg.innerHTML=`<defs><clipPath id="${id}"><path d="${shell(g,16)}"/></clipPath></defs>`
-    +`<path d="${shell(0,22)}" fill="#161618" stroke="#4a4a50" stroke-width="1.5"/>`
-    +`<g clip-path="url(#${id})">${bands}<path d="M${cx-half+g} ${top}h${half*.13}L${cx-low+g+half*.13} ${bot}H${cx-low}Z" fill="#fff" fill-opacity=".13" pointer-events="none"/></g>`
-    +`<rect x="1" y="2" width="${G-2}" height="16" rx="8" fill="${full?'#4fd1b0':'#62626b'}"/>`
-    +words+(gap>=24?`<text x="${cx}" y="${top+g+gap/2+4}" fill="#c9c9cf">${esc(left<DAY?fmt(left)+' left':el.empty)}</text>`:'');
+  svg.innerHTML=`<defs><clipPath id="${id}"><path d="${shell(g,20)}"/></clipPath></defs>`
+    +`<path d="${shell(0,28)}" fill="#161618" stroke="#4a4a50" stroke-width="1.5"/>`
+    +`<g clip-path="url(#${id})">${bands}<path d="M${cx-half+g} ${top}h${half*.08}L${cx-low+g+half*.08} ${bot}H${cx-low}Z" fill="#fff" fill-opacity=".12" pointer-events="none"/></g>`
+    +`<rect x="1" y="2" width="${W-2}" height="18" rx="9" fill="${full?'#4fd1b0':'#62626b'}"/>`
+    +words+(gap>=20?`<text x="${cx}" y="${top+g+Math.min(gap/2,60)+5}" fill="#c9c9cf">${esc(left<DAY?fmt(left)+' left':el.empty)}</text>`:'');
 }
 const roPail=new ResizeObserver(l=>{for(const{target:e}of l)if(e.now)paint(e,e.now)});
 for(const i of['p-real','p-ideal','p-edit'])roPail.observe($(i));
@@ -311,6 +291,7 @@ $('quick').onclick=e=>{const q=+e.target.dataset.q;if(q){S.hh=String(Math.floor(
 $('chips').onclick=e=>{const b=e.target.closest('[data-act]');if(b){S.act=b.dataset.act;$('err').textContent='';render()}};
 $('form').addEventListener('click',e=>{const m=e.target.dataset.mode;if(m){S.mode=m;render()}});
 for(const i of['hh','mm','from','to'])$(i).oninput=e=>{S[i]=e.target.value;spanLen()};
+$('jump').onclick=()=>$('form').scrollIntoView({block:'start',behavior:still.matches?'auto':'smooth'});
 $('cancel').onclick=()=>{clear();render()};
 $('form').onsubmit=e=>{
   e.preventDefault();if(!ready())return;
@@ -326,7 +307,7 @@ $('form').onsubmit=e=>{
 $('log').onclick=e=>{const{ed,rm}=e.target.dataset;
   if(rm){if(S.edit===rm)clear();setDay(S.day,l=>l.filter(b=>b.id!==rm),'Block removed')}
   if(ed){const b=days[S.day].find(b=>b.id===ed);if(!b)return;const t=m=>p2(Math.floor(m%DAY/60))+':'+p2(m%60);
-    Object.assign(S,{edit:ed,act:b.act,mode:b.start!=null?'span':'dur',hh:String(Math.floor(b.min/60)),mm:String(b.min%60),from:b.start!=null?t(b.start):'',to:b.start!=null?t(b.start+b.min):''});$('err').textContent='';fill();render();$('form').scrollIntoView({block:'nearest'})}};
+    Object.assign(S,{edit:ed,act:b.act,mode:b.start!=null?'span':'dur',hh:String(Math.floor(b.min/60)),mm:String(b.min%60),from:b.start!=null?t(b.start):'',to:b.start!=null?t(b.start+b.min):''});$('err').textContent='';fill();render();$('form').scrollIntoView({block:'start'})}};
 $('rows').onclick=e=>{const li=e.target.closest('li');if(!li||!ready())return;const id=li.dataset.id,d=+e.target.dataset.d;
   if(d){const m=ideal[id]||0,n=Math.max(0,Math.min(m+d,m+DAY-sum(ideal)));setIdeal({...ideal,[id]:n})}
   if(e.target.className==='x'){const a=acts,i=ideal;if(S.act===id)S.act=null;setActs(acts.map(x=>x.id===id?{...x,off:true}:x));if(ideal[id])setIdeal({...ideal,[id]:0});toast('Hidden. Past days keep it.',()=>{setActs(a);setIdeal(i)})}};
