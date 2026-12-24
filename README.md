@@ -2,7 +2,7 @@
 
 Log where your 24 hours went, then compare the day with your ideal one.
 
-Hosted on Vercel, which redeploys on every push to `main`.
+Live at https://day-bucket.vercel.app on Vercel, which redeploys on every push to `main`.
 
 - `index.html`: the whole interface, plain HTML, CSS and JavaScript with no build step
 - `store.js`: sign-in and saving, through Supabase
