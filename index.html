@@ -93,12 +93,13 @@ ul{list-style:none;margin:0;padding:0}
 .track{position:relative;height:14px;background:var(--deep);border-radius:4px;margin-top:6px}
 .track i{position:absolute;inset:0 auto 0 0;border-radius:4px}
 .track u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-2px;background:#fff}
+.cmp .over{color:#ff7d78}.cmp .h>:last-child{flex:none;white-space:nowrap}.track .ex{background:#ef5350;border-radius:0 4px 4px 0}
 .say{font-size:18px;margin-bottom:12px}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="two">
  <div><h2>In the bucket</h2><ul id="log"></ul></div>
- <div><h2>Against your ideal</h2><p class="say" id="say"></p><ul class="cmp" id="cmp"></ul><p class="dim" id="key">The white line marks your ideal.</p></div>
+ <div><h2>Where your time went</h2><p class="say" id="say"></p><ul class="cmp" id="cmp"></ul><p class="dim" id="key">The white line is your limit. Red is time past it.</p></div>
 </section>
 </div>
 
@@ -111,8 +112,8 @@ ul{list-style:none;margin:0;padding:0}
 @media(max-width:480px){#rows .s b{width:54px;font-size:14px}#rows .s{gap:2px}#rows .s button{width:38px}#rows .s .x{padding:0 3px}#rows li{gap:6px}}
 </style>
 <div id="v-ideal"><section class="top">
- <div><p class="big" id="ileft"></p><p class="dim">The day you want to be living. Change it whenever that changes.</p><div class="pails" style="grid-template-columns:minmax(0,1fr)"><div class="pail" id="p-edit"></div></div></div>
- <div class="edit"><h2>Hours for each activity</h2><ul id="rows"></ul>
+ <div><p class="big" id="ileft"></p><p class="dim">The most time each activity should take. Using less is always fine.</p><div class="pails" style="grid-template-columns:minmax(0,1fr)"><div class="pail" id="p-edit"></div></div></div>
+ <div class="edit"><h2>Limit for each activity</h2><ul id="rows"></ul>
  <form class="row" id="newact"><input id="actname" maxlength="24" aria-label="New activity name" placeholder="New activity"><button class="go">Add</button></form></div>
 </section></div>
 
@@ -227,10 +228,12 @@ function paint(el,o){
 const roPail=new ResizeObserver(l=>{for(const{target:e}of l)if(e.now)paint(e,e.now)});
 for(const i of['p-real','p-ideal','p-edit'])roPail.observe($(i));
 
+// The ideal day is a set of ceilings, never targets: time under a limit, or an activity not done, is fine.
+const over=(a,b)=>order(a).filter(i=>i in b&&a[i]-b[i]>=1).map(i=>[i,a[i]-b[i]]).sort((x,y)=>y[1]-x[1]);
 function compare(el,a,b){
-  const ids=order({...b,...a}).sort((x,y)=>Math.abs((a[y]||0)-(b[y]||0))-Math.abs((a[x]||0)-(b[x]||0))),max=Math.max(60,...ids.map(i=>Math.max(a[i]||0,b[i]||0))),has=sum(b)>0;
-  el.innerHTML=ids.map(i=>{const x=a[i]||0,y=b[i]||0,d=Math.round(x-y),c=act(i);
-    return`<li><div class="h"><span>${esc(c.name)} <span class="dim">${fmt(x)}${has?' of '+fmt(y):''}</span></span>${has?`<b>${d>0?fmt(d)+' over':d<0?fmt(-d)+' short':'On target'}</b>`:''}</div><div class="track"><i style="width:${x/max*100}%;background:${col(c)}"></i>${has?`<u style="left:${y/max*100}%"></u>`:''}</div></li>`}).join('');
+  const ex=Object.fromEntries(over(a,b)),ids=order(a).sort((x,y)=>a[y]-a[x]),max=Math.max(60,...ids.map(i=>Math.max(a[i],b[i]||0)));
+  el.innerHTML=ids.map(i=>{const x=a[i],lim=i in b,y=b[i]||0,c=act(i),e=ex[i];
+    return`<li><div class="h"><span>${esc(c.name)} <b>${fmt(x)}</b></span>${e?`<b class="over">${fmt(e)} over</b>`:`<span class="dim">${lim?'limit '+fmt(y):''}</span>`}</div><div class="track"><i style="width:${x/max*100}%;background:${col(c)}"></i>${e?`<i class="ex" style="left:${y/max*100}%;width:${(x-y)/max*100}%"></i>`:''}${lim?`<u style="left:${y/max*100}%"></u>`:''}</div></li>`}).join('');
 }
 function drawDay(){
   const bs=days[S.day]||[],o=totals(bs),left=DAY-sum(o),t=today(),has=sum(ideal)>0;
@@ -248,11 +251,9 @@ function drawDay(){
   $('log').innerHTML=bs.map(b=>{const a=act(b.act);return`<li><span class="dot" style="background:${col(a)}"></span><span class="n">${esc(a.name)}, ${fmt(b.min)}${b.start!=null?`<small>${clock(b.start)} to ${clock(b.start+b.min)}</small>`:''}</span><button data-ed="${esc(b.id)}" aria-label="Edit ${esc(a.name)}">Edit</button><button data-rm="${esc(b.id)}" aria-label="Remove ${esc(a.name)}">Remove</button></li>`}).join('')||'<li class="dim">Nothing yet. Pick an activity above and say how long it took.</li>';
   compare($('cmp'),bs.length?o:{},bs.length?ideal:{});$('key').hidden=!has||!bs.length;
   let s='';
-  if(!has)s='Fill your ideal bucket first, then this shows what to cut.';
-  else if(!bs.length)s='Log some hours to see the difference.';
-  else{const d=order({...ideal,...o}).map(i=>[i,(o[i]||0)-(ideal[i]||0)]).sort((a,b)=>b[1]-a[1]),hi=d[0],lo=d[d.length-1];
-    if(hi[1]>0)s=`${act(hi[0]).name} ran ${fmt(hi[1])} over.`+(lo[1]<0?` ${act(lo[0]).name} is ${fmt(-lo[1])} short${left?' so far':''}.`:'');
-    else s=left?'Nothing is over your ideal so far.':'You matched your ideal day.'}
+  if(!bs.length)s='Log some hours to see where the day went.';
+  else if(!has)s='Set your limits in the Ideal tab to see what ran over.';
+  else{const ov=over(o,ideal);s=ov.length?`${fmt(ov.reduce((n,x)=>n+x[1],0))} went over your limits: ${ov.map(([i,m])=>act(i).name+' '+fmt(m)).join(', ')}.`:'Nothing went over your limits.'}
   $('say').textContent=s;
 }
 function drawIdeal(){
@@ -310,7 +311,7 @@ $('log').onclick=e=>{const{ed,rm}=e.target.dataset;
     Object.assign(S,{edit:ed,act:b.act,mode:b.start!=null?'span':'dur',hh:String(Math.floor(b.min/60)),mm:String(b.min%60),from:b.start!=null?t(b.start):'',to:b.start!=null?t(b.start+b.min):''});$('err').textContent='';fill();render();$('form').scrollIntoView({block:'start'})}};
 $('rows').onclick=e=>{const li=e.target.closest('li');if(!li||!ready())return;const id=li.dataset.id,d=+e.target.dataset.d;
   if(d){const m=ideal[id]||0,n=Math.max(0,Math.min(m+d,m+DAY-sum(ideal)));setIdeal({...ideal,[id]:n})}
-  if(e.target.className==='x'){const a=acts,i=ideal;if(S.act===id)S.act=null;setActs(acts.map(x=>x.id===id?{...x,off:true}:x));if(ideal[id])setIdeal({...ideal,[id]:0});toast('Hidden. Past days keep it.',()=>{setActs(a);setIdeal(i)})}};
+  if(e.target.className==='x'){const a=acts,i=ideal;if(S.act===id)S.act=null;setActs(acts.map(x=>x.id===id?{...x,off:true}:x));if(id in ideal){const{[id]:_,...rest}=ideal;setIdeal(rest)}toast('Hidden. Past days keep it.',()=>{setActs(a);setIdeal(i)})}};
 $('rows').onchange=e=>{const id=e.target.closest('li').dataset.id,n=e.target.value.trim();if(!ready()||!n){e.target.value=act(id).name;return}setActs(acts.map(a=>a.id===id?{...a,name:n}:a))};
 $('newact').onsubmit=e=>{e.preventDefault();const n=$('actname').value.trim();if(!n||!ready())return;
   const was=acts.find(a=>a.name.toLowerCase()===n.toLowerCase());

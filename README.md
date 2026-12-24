@@ -1,6 +1,6 @@
 # Day bucket
 
-Log where your 24 hours went, then compare the day with your ideal one.
+Log where your 24 hours went. The ideal day sets a ceiling for each activity, and the app shows only what went over it.
 
 Live at https://day-bucket.vercel.app on Vercel, which redeploys on every push to `main`.
 
