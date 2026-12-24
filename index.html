@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day bucket</title>
+<meta name="description" content="Log where your 24 hours went and compare them with your ideal day.">
+<meta name="theme-color" content="#101013">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#101013;--up:#1a1a1f;--line:#35353e;--ink:#f5f5f7;--dim:#a9a9b4;--dark:#141417;--deep:#27272e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1080px;margin:auto;padding-inline:16px}
+h1,h2,p{margin:0}h1{font-size:20px}h2{font-size:22px;line-height:1.2;margin-bottom:12px}
+button,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:8px 14px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.go,[aria-pressed=true],[aria-current=page]{background:var(--ink);color:var(--dark);border-color:var(--ink);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dim{color:var(--dim)}[hidden]{display:none!important}
+section{padding-block:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:14px}
+#status{background:#ffd9b8;color:var(--dark);padding:10px 14px;border-radius:10px;margin-top:4px}
+</style>
+<header><h1>Day bucket</h1>
+<nav class="row"><button id="t-day" data-tab="day">Day</button><button id="t-ideal" data-tab="ideal">Ideal</button><button id="t-history" data-tab="history">History</button><button id="signout">Sign out</button></nav></header>
+<style>
+#login{max-width:380px;margin:8vh auto;background:var(--up);border-radius:16px;padding:24px;display:grid;gap:14px}
+#login label{display:grid;gap:6px}#loginerr{color:#ffd9b8}#loginerr:empty{display:none}
+</style>
+<main>
+<form id="login" hidden><h2 style="margin:0">Sign in</h2><p class="dim">Use your Quiet Thirty email and password.</p>
+<label>Email <input id="email" type="email" autocomplete="username" required></label>
+<label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+<p id="loginerr" role="alert"></p><button class="go" id="signin">Sign in</button></form>
+<div id="app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="shade"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".2" stop-color="#fff" stop-opacity=".2"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient><linearGradient id="metal"><stop offset="0" stop-color="#777784"/><stop offset=".25" stop-color="#f0f0f5"/><stop offset=".6" stop-color="#b3b3bf"/><stop offset="1" stop-color="#696975"/></linearGradient></defs></svg>
+<p id="status" role="status">Opening your saved days…</p>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.date{justify-content:space-between;margin-bottom:10px}.date b{font-size:18px;text-align:center}
+.big{font-size:clamp(34px,6vw,50px);line-height:1.05;font-weight:700}
+.pails{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.pail{text-align:center}
+.pail svg{display:block;width:100%;overflow:visible}.pail text{font:500 13px Rubik,system-ui,sans-serif;text-anchor:middle}
+.pail p{margin-top:8px;font-weight:500}
+.form{background:var(--up);border-radius:16px;padding:18px}
+.form>*+*{margin-top:14px}
+.chips button{display:flex;gap:8px;align-items:center;padding:6px 12px}
+.dot{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid var(--dark)}
+.form input{width:84px}.form input[type=time]{width:134px}
+#err{color:#ffd9b8}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div id="v-day">
+<section class="top">
+ <div>
+  <div class="row date"><button id="prev" aria-label="Previous day">‹</button><b id="dname"></b><button id="next" aria-label="Next day">›</button></div>
+  <p class="big" id="left"></p><p class="dim" id="leftnote"></p>
+  <div class="pails"><div class="pail" id="p-real"></div><div class="pail" id="p-ideal"></div></div>
+ </div>
+ <form class="form" id="form" autocomplete="off">
+  <h2 id="ftitle">Where did the time go?</h2>
+  <div class="row chips" id="chips"></div>
+  <div class="row"><button type="button" id="m-dur" data-mode="dur">How long</button><button type="button" id="m-span" data-mode="span">From – to</button></div>
+  <div id="f-dur"><div class="row"><label><input id="hh" type="number" inputmode="numeric" min="0" max="24" placeholder="0"> h</label><label><input id="mm" type="number" inputmode="numeric" min="0" max="59" placeholder="0"> min</label></div>
+  <div class="row" id="quick" style="margin-top:10px"></div></div>
+  <div id="f-span" class="row"><label>From <input id="from" type="time"></label><label>to <input id="to" type="time"></label><b id="spanlen"></b></div>
+  <p id="err" role="alert"></p>
+  <div class="row"><button class="go" id="add">Put it in the bucket</button><button type="button" id="cancel">Cancel</button></div>
+ </form>
+</section>
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+ul{list-style:none;margin:0;padding:0}
+#log li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+#log .n{flex:1}#log small{display:block;color:var(--dim);font-size:14px}
+#log button{padding:6px 10px;font-size:14px}
+.cmp li{padding:9px 0;border-top:1px solid var(--line)}
+.cmp .h{display:flex;justify-content:space-between;gap:10px}
+.track{position:relative;height:14px;background:var(--deep);border-radius:4px;margin-top:6px}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.track u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-2px;background:#fff}
+.say{font-size:18px;margin-bottom:12px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="two">
+ <div><h2>In the bucket</h2><ul id="log"></ul></div>
+ <div><h2>Against your ideal</h2><p class="say" id="say"></p><ul class="cmp" id="cmp"></ul><p class="dim" id="key">The white line marks your ideal.</p></div>
+</section>
+</div>
+
+<style>
+#rows li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+#rows .s{display:flex;align-items:center;gap:4px}#rows .s b{width:68px;text-align:center}
+#rows .s button{width:44px;padding:0}#rows .s .x{width:auto;padding:0 8px;font-size:14px;border-color:transparent;color:var(--dim)}
+#rows input{border-color:transparent;padding:6px;width:100%}
+#newact{margin-top:14px}#newact input{flex:1}
+@media(max-width:480px){#rows .s b{width:54px;font-size:14px}#rows .s{gap:2px}#rows .s button{width:38px}#rows .s .x{padding:0 3px}#rows li{gap:6px}}
+</style>
+<div id="v-ideal"><section class="top">
+ <div><p class="big" id="ileft"></p><p class="dim">The day you want to be living. Change it whenever that changes.</p><div class="pails" style="grid-template-columns:minmax(0,300px);justify-content:center"><div class="pail" id="p-edit"></div></div></div>
+ <div><h2>Hours for each activity</h2><ul id="rows"></ul>
+ <form class="row" id="newact"><input id="actname" maxlength="24" aria-label="New activity name" placeholder="New activity"><button class="go">Add</button></form></div>
+</section></div>
+
+<style>
+#cols{display:flex;gap:3px;align-items:flex-end}
+#cols button{flex:1;padding:0;border:0;border-radius:4px;background:none;font-size:13px;color:var(--dim)}
+#cols .c{height:264px;background:var(--deep);border-radius:4px;overflow:hidden;display:flex;flex-direction:column-reverse}
+#cols .c i{flex:none;box-shadow:inset 0 1px 0 var(--deep)}
+#cols em{display:block;font-style:normal;height:22px;white-space:nowrap}
+#legend{margin-top:10px;gap:6px 16px;font-size:14px}#legend span{display:flex;gap:6px;align-items:center}
+</style>
+<div id="v-history"><section>
+ <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2 id="hname" style="margin:0"></h2><div class="row"><button id="older" aria-label="Earlier days">‹</button><button id="newer" aria-label="Later days">›</button><button id="r-7" data-r="7">7 days</button><button id="r-14" data-r="14">14</button><button id="r-30" data-r="30">30</button></div></div>
+ <div id="cols"></div><div class="row" id="legend"></div>
+ </section><section><h2>Your average day</h2><p class="dim" id="avgnote" style="margin-bottom:10px"></p><ul class="cmp" id="avg"></ul></section></div>
+</div>
+</main>
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--dark);border-radius:12px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px #000a}
+#toast button{border-color:var(--dark)}
+</style>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<script src="supabase.js"></script>
+<script src="store.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),DAY=1440,FULL=1200;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+'h'+(r?' '+r+'m':''):r+'m'};
+const PAL=['#8fb8ff','#f6c445','#ff7a59','#ff9ecf','#c3a2ff','#a8dd7c','#ffd9b8','#5fd3c4','#d9e16a','#e8a86b','#b9c9cc','#f28b8b','#7fd0f0','#e2b6e8'];
+const DEF=['Sleep','Office','Gym','Reels','Gaming','Meals','Skincare','DSA / prep','Stock market','Reading','Getting ready'].map((name,i)=>({id:'a'+i,name,color:PAL[i]}));
+const p2=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const shift=(k,n)=>{const d=dt(k);d.setDate(d.getDate()+n);return key(d)};
+const today=()=>{const d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);return key(d)};
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const clock=m=>{m%=DAY;const h=Math.floor(m/60);return(h%12||12)+':'+p2(m%60)+(h<12?' am':' pm')};
+let S={tab:'day',day:today(),act:null,mode:'dur',hh:'',mm:'',from:'',to:'',edit:null,range:7,off:0};
+let db=null,days={},acts=DEF,ideal={},got={days:0,acts:0,ideal:0},undoFn=null,timer,chipKey='',rowKey='';
+const pend={},chain={};
+const ready=()=>got.days&&got.acts&&got.ideal;
+const act=id=>acts.find(a=>a.id===id)||{id,name:'Removed',color:'#b9c9cc'};
+const col=a=>/^#[0-9a-f]{6}$/i.test(a.color)?a.color:'#b9c9cc';
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const totals=bs=>{const o={};for(const b of bs||[])o[b.act]=(o[b.act]||0)+b.min;return o};
+const order=o=>[...acts.map(a=>a.id).filter(i=>o[i]),...Object.keys(o).filter(i=>o[i]&&!acts.some(a=>a.id===i))];
+
+function toast(t,u){$('toast').firstElementChild.textContent=t;undoFn=u||null;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000)}
+function save(path,data,back){
+  pend[path]=(pend[path]||0)+1;
+  chain[path]=(chain[path]||Promise.resolve()).then(()=>db.doc(path).set(data)).catch(()=>{back();render();toast('That did not save. Check your connection and try again.')}).finally(()=>pend[path]--);
+}
+async function setDay(k,fn,msg){
+  if(!ready())return;
+  if(!(k in days)){try{const s=await db.doc('days/'+k).get();if(!(k in days))days[k]=s.exists?[...s.data().blocks]:[]}catch{return toast('Could not reach your saved days. Try again.')}}
+  const old=days[k],now=fn(old);days[k]=now;save('days/'+k,{day:k,blocks:now},()=>days[k]=old);render();
+  if(msg)toast(msg,()=>setDay(k,()=>old));
+}
+function setIdeal(n){const old=ideal;ideal=n;save('meta/ideal',{items:n},()=>ideal=old);render()}
+function setActs(n){const old=acts;acts=n;save('meta/acts',{list:n},()=>acts=old);render()}
+
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+function pail(el,o,label,empty){
+  if(!el.firstChild)el.innerHTML='<svg role="img"></svg><p></p>';
+  el.lastChild.textContent=label;
+  el.firstChild.setAttribute('aria-label',label+': '+(order(o).map(i=>act(i).name+' '+fmt(o[i])).join(', ')||'empty'));
+  const from=el.now||{},ids=[...new Set([...Object.keys(from),...Object.keys(o)])],t0=performance.now();
+  el.empty=empty;cancelAnimationFrame(el.raf);
+  const step=t=>{const k=still.matches||document.hidden||!el.now?1:Math.min(1,Math.max(0,t-t0)/380),e=1-(1-k)**3,v={};
+    for(const i of ids)v[i]=(from[i]||0)+((o[i]||0)-(from[i]||0))*e;
+    el.now=v;paint(el,v);if(k<1)el.raf=requestAnimationFrame(step)};
+  step(t0);
+}
+// The bucket is a tapered cylinder: every edge is half an ellipse, so blocks wrap around it.
+function paint(el,o){
+  const W=el.clientWidth;if(!W)return;
+  const B=Math.min(340,Math.max(290,W*1.45)),cx=W/2,rt=cx-9,rb=rt*.76,ry=Math.max(9,rt*.13),y0=Math.min(74,rt*.62)+6,y1=y0+B;
+  const rad=y=>rt+(rb-rt)*(y-y0)/B,lip=y=>ry*rad(y)/rt;
+  const side=(a,b)=>`M${cx-rad(a)} ${a}A${rad(a)} ${lip(a)} 0 0 0 ${cx+rad(a)} ${a}L${cx+rad(b)} ${b}A${rad(b)} ${lip(b)} 0 0 1 ${cx-rad(b)} ${b}Z`;
+  const disc=(y,x)=>`<ellipse cx="${cx}" cy="${y}" rx="${rad(y)}" ry="${lip(y)}" ${x}/>`;
+  let y=y1,bands='',words='',last='';
+  for(const i of order(o)){const a=act(i),m=o[i],t=y-m/DAY*B,mid=(y+t)/2,c=col(a),time=fmt(m);
+    bands+=`<path d="${side(t,y)}" fill="${c}" stroke="#141417" stroke-width="1.2"><title>${esc(a.name)} ${time}</title></path>`;
+    if(y-t>=14){const room=Math.floor((rad(mid)*2-14)/7.2)-time.length-1,n=a.name.length>room?a.name.slice(0,Math.max(1,room-1))+'…':a.name;words+=`<text x="${cx}" y="${mid+lip(mid)+4.5}" fill="#141417">${esc(n)} ${time}</text>`}
+    y=t;last=c}
+  const left=DAY-sum(o),gap=y-lip(y)-y0-ry,note=gap>=24?(last?fmt(left)+' left':el.empty):'';
+  const svg=el.firstChild;svg.setAttribute('height',y1+ry+6);svg.setAttribute('viewBox',`0 0 ${W} ${y1+ry+6}`);
+  svg.innerHTML=`<path d="M${cx-rt} ${y0+4}A${rt} ${y0} 0 0 1 ${cx+rt} ${y0+4}" fill="none" stroke="url(#metal)" stroke-width="4"/>`
+    +`<path d="${side(y0,y1)}" fill="#27272e"/>`+disc(y0,'fill="#1b1b20"')+bands
+    +(last?disc(y,`fill="${last}"`)+disc(y,'fill="#fff" fill-opacity=".28"'):'')
+    +`<path d="${side(y0,y1)}" fill="url(#shade)" pointer-events="none"/>`
+    +disc(y0,'fill="none" stroke="url(#metal)" stroke-width="6"')
+    +[cx-rt,cx+rt].map(x=>`<circle cx="${x}" cy="${y0+5}" r="6.5" fill="#d5d5dd" stroke="#141417" stroke-width="2"/>`).join('')
+    +words+(note?`<text x="${cx}" y="${y0+ry+gap/2+5}" fill="#c9c9d2">${esc(note)}</text>`:'');
+}
+const roPail=new ResizeObserver(l=>{for(const{target:e}of l)if(e.now)paint(e,e.now)});
+for(const i of['p-real','p-ideal','p-edit'])roPail.observe($(i));
+
+function compare(el,a,b){
+  const ids=order({...b,...a}).sort((x,y)=>Math.abs((a[y]||0)-(b[y]||0))-Math.abs((a[x]||0)-(b[x]||0))),max=Math.max(60,...ids.map(i=>Math.max(a[i]||0,b[i]||0))),has=sum(b)>0;
+  el.innerHTML=ids.map(i=>{const x=a[i]||0,y=b[i]||0,d=Math.round(x-y),c=act(i);
+    return`<li><div class="h"><span>${esc(c.name)} <span class="dim">${fmt(x)}${has?' of '+fmt(y):''}</span></span>${has?`<b>${d>0?fmt(d)+' over':d<0?fmt(-d)+' short':'On target'}</b>`:''}</div><div class="track"><i style="width:${x/max*100}%;background:${col(c)}"></i>${has?`<u style="left:${y/max*100}%"></u>`:''}</div></li>`}).join('');
+}
+function drawDay(){
+  const bs=days[S.day]||[],o=totals(bs),left=DAY-sum(o),t=today(),has=sum(ideal)>0;
+  $('dname').textContent=(S.day===t?'Today, ':S.day===shift(t,-1)?'Yesterday, ':'')+dt(S.day).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+  $('next').disabled=S.day>=t;
+  $('left').textContent=left?fmt(left)+' left':'Bucket full';
+  $('leftnote').textContent=left===DAY?'Start with the big ones: sleep, office, gym.':left?'Still not accounted for.':'All 24 hours accounted for.';
+  pail($('p-real'),o,'Your day','24h to fill');pail($('p-ideal'),ideal,'Ideal day','Not set yet');
+  const k=JSON.stringify(acts);
+  if(k!==chipKey){chipKey=k;$('chips').innerHTML=acts.filter(a=>!a.off).map(a=>`<button type="button" data-act="${esc(a.id)}"><span class="dot" style="background:${col(a)}"></span>${esc(a.name)}</button>`).join('')}
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.act===S.act);
+  for(const m of['dur','span']){$('m-'+m).setAttribute('aria-pressed',S.mode===m);$('f-'+m).hidden=S.mode!==m}
+  $('ftitle').textContent=S.edit?'Change this block':'Where did the time go?';$('add').textContent=S.edit?'Save change':'Put it in the bucket';$('cancel').hidden=!S.edit;$('add').disabled=!ready();
+  spanLen();
+  $('log').innerHTML=bs.map(b=>{const a=act(b.act);return`<li><span class="dot" style="background:${col(a)}"></span><span class="n">${esc(a.name)}, ${fmt(b.min)}${b.start!=null?`<small>${clock(b.start)} to ${clock(b.start+b.min)}</small>`:''}</span><button data-ed="${esc(b.id)}" aria-label="Edit ${esc(a.name)}">Edit</button><button data-rm="${esc(b.id)}" aria-label="Remove ${esc(a.name)}">Remove</button></li>`}).join('')||'<li class="dim">Nothing yet. Pick an activity above and say how long it took.</li>';
+  compare($('cmp'),bs.length?o:{},bs.length?ideal:{});$('key').hidden=!has||!bs.length;
+  let s='';
+  if(!has)s='Fill your ideal bucket first, then this shows what to cut.';
+  else if(!bs.length)s='Log some hours to see the difference.';
+  else{const d=order({...ideal,...o}).map(i=>[i,(o[i]||0)-(ideal[i]||0)]).sort((a,b)=>b[1]-a[1]),hi=d[0],lo=d[d.length-1];
+    if(hi[1]>0)s=`${act(hi[0]).name} ran ${fmt(hi[1])} over.`+(lo[1]<0?` ${act(lo[0]).name} is ${fmt(-lo[1])} short${left?' so far':''}.`:'');
+    else s=left?'Nothing is over your ideal so far.':'You matched your ideal day.'}
+  $('say').textContent=s;
+}
+function drawIdeal(){
+  const left=DAY-sum(ideal);$('ileft').textContent=left?fmt(left)+' to plan':'24h planned';
+  pail($('p-edit'),ideal,'Ideal day','24h to plan');
+  const k=JSON.stringify(acts);
+  if(k!==rowKey){rowKey=k;$('rows').innerHTML=acts.filter(a=>!a.off).map(a=>{const n=esc(a.name),i=esc(a.id);return`<li data-id="${i}"><span class="dot" style="background:${col(a)}"></span><input id="nm-${i}" value="${n}" maxlength="24" aria-label="Rename ${n}"><span class="s"><button data-d="-15" aria-label="15 minutes less ${n}">−</button><b></b><button data-d="15" aria-label="15 minutes more ${n}">+</button><button class="x" aria-label="Hide ${n}">Hide</button></span></li>`}).join('')}
+  for(const li of $('rows').children){const m=ideal[li.dataset.id]||0;li.querySelector('b').textContent=fmt(m);const[a,b]=li.querySelectorAll('[data-d]');a.disabled=!ready()||m<=0;b.disabled=!ready()||left<=0}
+}
+function drawHistory(){
+  const end=shift(today(),-S.off*S.range),ks=Array.from({length:S.range},(_,i)=>shift(end,i-S.range+1)),f=k=>dt(k).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+  $('hname').textContent=f(ks[0])+' to '+f(end);$('newer').disabled=!S.off;
+  for(const r of[7,14,30])$('r-'+r).setAttribute('aria-pressed',S.range===r);
+  const all={};
+  $('cols').innerHTML=ks.map((k,i)=>{const o=totals(days[k]);for(const j in o)all[j]=1;return`<button data-k="${k}" aria-label="${f(k)}, ${fmt(sum(o))} logged"><span class="c">${order(o).map(j=>`<i style="height:${o[j]/DAY*100}%;background:${col(act(j))}"></i>`).join('')}</span><em>${S.range<30||i%5===4?dt(k).getDate():''}</em></button>`}).join('');
+  $('legend').innerHTML=order(all).map(i=>`<span><span class="dot" style="background:${col(act(i))}"></span>${esc(act(i).name)}</span>`).join('');
+  const full=ks.map(k=>totals(days[k])).filter(o=>sum(o)>=FULL),avg={};
+  for(const o of full)for(const i in o)avg[i]=(avg[i]||0)+o[i]/full.length;
+  $('avgnote').textContent=full.length?`From ${full.length} ${full.length===1?'day':'days'} with at least 20 hours logged. Emptier days are left out.`:'Needs a day with at least 20 hours logged. Tap any column to open that day.';
+  compare($('avg'),avg,full.length?ideal:{});
+}
+function render(){
+  for(const t of['day','ideal','history']){$('v-'+t).hidden=S.tab!==t;S.tab===t?$('t-'+t).setAttribute('aria-current','page'):$('t-'+t).removeAttribute('aria-current')}
+  ({day:drawDay,ideal:drawIdeal,history:drawHistory})[S.tab]();
+}
+const span=()=>S.from&&S.to?(mins(S.to)-mins(S.from)+DAY)%DAY:0;
+function spanLen(){const m=span();$('spanlen').textContent=m?'= '+fmt(m):''}
+function fill(){for(const i of['hh','mm','from','to'])$(i).value=S[i]}
+function clear(){Object.assign(S,{act:null,hh:'',mm:'',from:'',to:'',edit:null});fill();$('err').textContent=''}
+
+document.querySelector('nav').onclick=e=>{const t=e.target.dataset.tab;if(t){S.tab=t;render()}};
+const go=n=>{S.day=shift(S.day,n);if(S.edit)clear();$('err').textContent='';render()};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('quick').innerHTML=[15,30,60,90,120,180,480].map(m=>`<button type="button" data-q="${m}">${fmt(m)}</button>`).join('');
+$('quick').onclick=e=>{const q=+e.target.dataset.q;if(q){S.hh=String(Math.floor(q/60));S.mm=String(q%60);fill()}};
+$('chips').onclick=e=>{const b=e.target.closest('[data-act]');if(b){S.act=b.dataset.act;$('err').textContent='';render()}};
+$('form').addEventListener('click',e=>{const m=e.target.dataset.mode;if(m){S.mode=m;render()}});
+for(const i of['hh','mm','from','to'])$(i).oninput=e=>{S[i]=e.target.value;spanLen()};
+$('cancel').onclick=()=>{clear();render()};
+$('form').onsubmit=e=>{
+  e.preventDefault();if(!ready())return;
+  const no=t=>{$('err').textContent=t},m=S.mode==='span'?span():Math.round((+S.hh||0)*60+(+S.mm||0)),start=S.mode==='span'&&S.from?mins(S.from):null;
+  if(!S.act)return no('Pick an activity first.');
+  if(!(m>0))return no(S.mode==='span'?'Set both a start and an end time.':'Say how long it took.');
+  const others=(days[S.day]||[]).filter(b=>b.id!==S.edit),left=DAY-sum(totals(others));
+  if(m>left)return no(left?`Only ${fmt(left)} left in this day. Shorten this, or edit another block.`:'This day is already full. Edit or remove a block first.');
+  if(start!=null){const x=others.find(b=>b.start!=null&&start<b.start+b.min&&b.start<start+m);if(x)return no(`That overlaps ${act(x.act).name}, ${clock(x.start)} to ${clock(x.start+x.min)}.`)}
+  const id=S.edit||Date.now().toString(36)+Math.random().toString(36).slice(2,6),b={id,act:S.act,min:m,start},ed=S.edit,n=act(S.act).name;
+  clear();setDay(S.day,l=>ed?l.map(x=>x.id===ed?b:x):[...l,b],ed?`${n} changed`:`${n}, ${fmt(m)} added`);
+};
+$('log').onclick=e=>{const{ed,rm}=e.target.dataset;
+  if(rm){if(S.edit===rm)clear();setDay(S.day,l=>l.filter(b=>b.id!==rm),'Block removed')}
+  if(ed){const b=days[S.day].find(b=>b.id===ed);if(!b)return;const t=m=>p2(Math.floor(m%DAY/60))+':'+p2(m%60);
+    Object.assign(S,{edit:ed,act:b.act,mode:b.start!=null?'span':'dur',hh:String(Math.floor(b.min/60)),mm:String(b.min%60),from:b.start!=null?t(b.start):'',to:b.start!=null?t(b.start+b.min):''});$('err').textContent='';fill();render();$('form').scrollIntoView({block:'nearest'})}};
+$('rows').onclick=e=>{const li=e.target.closest('li');if(!li||!ready())return;const id=li.dataset.id,d=+e.target.dataset.d;
+  if(d){const m=ideal[id]||0,n=Math.max(0,Math.min(m+d,m+DAY-sum(ideal)));setIdeal({...ideal,[id]:n})}
+  if(e.target.className==='x'){const a=acts,i=ideal;if(S.act===id)S.act=null;setActs(acts.map(x=>x.id===id?{...x,off:true}:x));if(ideal[id])setIdeal({...ideal,[id]:0});toast('Hidden. Past days keep it.',()=>{setActs(a);setIdeal(i)})}};
+$('rows').onchange=e=>{const id=e.target.closest('li').dataset.id,n=e.target.value.trim();if(!ready()||!n){e.target.value=act(id).name;return}setActs(acts.map(a=>a.id===id?{...a,name:n}:a))};
+$('newact').onsubmit=e=>{e.preventDefault();const n=$('actname').value.trim();if(!n||!ready())return;
+  const was=acts.find(a=>a.name.toLowerCase()===n.toLowerCase());
+  if(was&&!was.off)return toast(was.name+' is already there.');
+  setActs(was?acts.map(a=>a===was?{...a,off:false}:a):[...acts,{id:'c'+Date.now().toString(36),name:n,color:PAL[acts.length%PAL.length]}]);$('actname').value=''};
+$('older').onclick=()=>{S.off++;render()};$('newer').onclick=()=>{S.off--;render()};
+$('v-history').addEventListener('click',e=>{const r=+e.target.dataset.r,k=e.target.closest('[data-k]')?.dataset.k;if(r){S.range=r;S.off=0;render()}if(k){if(S.edit)clear();S.day=k;S.tab='day';render();scrollTo(0,0)}});
+$('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tab==='history')render()});
+
+function listen(){
+  const bad=()=>{if(!ready()){$('status').hidden=false;$('status').textContent='Your saved days did not load. Check your connection, then open the page again.'}};
+  const t=setTimeout(bad,10000);
+  const done=(n,s)=>{if(!s.metadata?.fromCache)got[n]=1;if(ready()){clearTimeout(t);$('status').hidden=true}render()};
+  db.days(s=>{for(const d of s.docs)if(!pend['days/'+d.id])days[d.id]=[...(d.data().blocks||[])];done('days',s)},bad);
+  db.doc('meta/acts').onSnapshot(s=>{if(!pend['meta/acts']&&s.exists)acts=s.data().list.map(a=>({...a}));done('acts',s)},bad);
+  db.doc('meta/ideal').onSnapshot(s=>{if(!pend['meta/ideal']&&s.exists)ideal={...s.data().items};done('ideal',s)},bad);
+}
+render();
+openStore().then(d=>{db=d;render();listen()});
+}
+</script>
+</body>
+</html>
